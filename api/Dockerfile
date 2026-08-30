@@ -16,11 +16,14 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-# socat relays the IPv6 half of the listening port: uvicorn's own socket is
-# IPv4-only and Railway's private network routes IPv6 between services.
+# libpq5: requirements.txt asks for plain `psycopg`, not `psycopg[binary]`, and
+# the slim base ships no libpq at all — every import dies on "no pq wrapper
+# available" at build time. socat relays the IPv6 half of the listening port:
+# uvicorn's own socket is IPv4-only and Railway's private network routes IPv6
+# between services.
 RUN set -eux; \
     apt-get update; \
-    apt-get install -y --no-install-recommends ca-certificates curl socat tini; \
+    apt-get install -y --no-install-recommends ca-certificates curl libpq5 socat tini; \
     rm -rf /var/lib/apt/lists/*
 
 RUN set -eux; \
