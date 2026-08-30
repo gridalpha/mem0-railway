@@ -8,6 +8,18 @@ set -eu
 
 mkdir -p "$(dirname "$HISTORY_DB_PATH")"
 
+# mem0 builds its embedder and LLM clients while `main` is still being imported,
+# and the shipped defaults are both OpenAI, so the server cannot start at all
+# without a credential — openai>=3 raises on a missing key at construction. Say
+# so in one line instead of leaving a forty-line traceback as the only clue.
+if [ -z "${OPENAI_API_KEY:-}" ]; then
+  echo "mem0: OPENAI_API_KEY is not set, and the server cannot start without it." >&2
+  echo "      Any OpenAI-compatible endpoint works: point OPENAI_BASE_URL at it and" >&2
+  echo "      set OPENAI_API_KEY to that endpoint's key. Anthropic and Gemini can be" >&2
+  echo "      chosen afterwards from the dashboard's Configuration screen." >&2
+  exit 1
+fi
+
 # mem0 keeps users, API keys and saved configuration in a database of its own.
 # Upstream creates it from a docker-entrypoint-initdb.d hook, which a managed
 # Postgres has no equivalent for, and a template deploy has no manual steps.
